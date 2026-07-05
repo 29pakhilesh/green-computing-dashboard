@@ -40,14 +40,14 @@ export function HomeScrollSteps({ steps }: { steps: Step[] }) {
   return (
     <div
       ref={containerRef}
-      className="mt-8 rounded-3xl border border-slate-800/90 bg-black/40 p-5 md:p-7"
+      className="mt-6 rounded-xl border border-slate-800/60 bg-slate-950/40 p-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300 md:text-sm">
+        <p className="text-sm font-semibold uppercase tracking-wider text-emerald-300 md:text-base">
           Scroll to advance
         </p>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-slate-400 md:text-xs">
+          <span className="text-sm text-slate-400 md:text-base">
             {activeIndex + 1}/{steps.length}
           </span>
         </div>
@@ -72,10 +72,10 @@ export function HomeScrollSteps({ steps }: { steps: Step[] }) {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            <h3 className="text-xl font-semibold text-slate-50 md:text-2xl">
+            <h3 className="text-2xl font-semibold text-slate-50 md:text-3xl">
               {active.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300 md:text-base">
+            <p className="mt-2 text-base leading-relaxed text-slate-300 md:text-lg">
               {active.description}
             </p>
           </motion.div>
@@ -93,7 +93,7 @@ export function HomeScrollSteps({ steps }: { steps: Step[] }) {
                 // minimal: allow click to jump without complex scroll logic
                 setActiveIndex(i);
               }}
-              className={`rounded-full border px-3 py-1.5 text-[11px] transition-colors md:text-xs ${
+              className={`rounded-full border px-3 py-1.5 text-sm transition-colors md:text-xs ${
                 isActive
                   ? "border-emerald-500/70 bg-emerald-500/15 text-emerald-200"
                   : "border-slate-800/80 bg-black/20 text-slate-300 hover:text-slate-100"

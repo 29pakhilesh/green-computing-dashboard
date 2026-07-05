@@ -27,17 +27,13 @@ const cards = [
 
 export function CaseStudies() {
   return (
-    <section id="cases" className="scroll-mt-24 mt-12">
-      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-100">
-            Case studies in sustainable compute
-          </h2>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Learn from hyperscalers and apply the same principles to your own
-            workloads.
-          </p>
-        </div>
+    <section id="cases" className="scroll-mt-24">
+      <div className="mb-4">
+        <p className="section-eyebrow">Insights</p>
+        <h2 className="section-title">Case studies</h2>
+        <p className="section-desc">
+          Learn from hyperscalers and apply the same principles to your workloads.
+        </p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map((card, index) => (
@@ -46,24 +42,24 @@ export function CaseStudies() {
             initial={{ y: 10, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.25, delay: index * 0.05 }}
-            className="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70 p-4"
+            className="section-card-interactive group relative overflow-hidden p-5"
           >
             <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100">
               <div className="absolute -left-10 -top-10 h-24 w-24 rounded-full bg-emerald-500/15 blur-2xl" />
             </div>
-            <h3 className="text-xs font-semibold text-slate-100">
+            <h3 className="text-sm font-semibold text-slate-100">
               {card.title}
             </h3>
-            <p className="mt-2 text-[11px] text-emerald-300">
+            <p className="mt-2 text-base text-emerald-300">
               {card.highlight}
             </p>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
               {card.body}
             </p>
-            <p className="mt-3 text-[11px] font-medium text-slate-100">
+            <p className="mt-3 text-sm font-medium text-slate-100">
               Try this:
             </p>
-            <p className="text-[11px] text-slate-300">{card.action}</p>
+            <p className="text-base text-slate-300">{card.action}</p>
           </motion.article>
         ))}
       </div>

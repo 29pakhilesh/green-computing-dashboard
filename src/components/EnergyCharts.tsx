@@ -19,8 +19,8 @@ const tooltipStyle = {
   backgroundColor: "#020617",
   borderRadius: 12,
   border: "1px solid #1e293b",
-  fontSize: 11,
-  padding: "6px 9px"
+  fontSize: 14,
+  padding: "8px 12px"
 };
 
 export default function EnergyCharts({
@@ -40,7 +40,7 @@ export default function EnergyCharts({
   ];
 
   return (
-    <div className="grid gap-3 grid-cols-1">
+    <div className="grid gap-4 md:grid-cols-2">
       <ChartCard title="Energy (kWh)">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
@@ -57,12 +57,12 @@ export default function EnergyCharts({
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#94a3b8" }}
+              tick={{ fontSize: 13, fill: "#94a3b8" }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#64748b" }}
+              tick={{ fontSize: 13, fill: "#64748b" }}
             />
             <Tooltip
               cursor={{ fill: "rgba(15,23,42,0.6)" }}
@@ -96,12 +96,12 @@ export default function EnergyCharts({
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#94a3b8" }}
+              tick={{ fontSize: 13, fill: "#94a3b8" }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#64748b" }}
+              tick={{ fontSize: 13, fill: "#64748b" }}
             />
             <Tooltip
               cursor={{ fill: "rgba(15,23,42,0.6)" }}
@@ -134,7 +134,7 @@ interface ChartCardProps {
 function ChartCard({ title, children }: ChartCardProps) {
   return (
     <div className="flex flex-col rounded-xl border border-slate-800/80 bg-slate-950/80 p-4">
-      <h4 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+      <h4 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
         {title}
       </h4>
       {/* Give Recharts a real height so `height="100%"` doesn't collapse */}

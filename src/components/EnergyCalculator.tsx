@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { motion } from "framer-motion";
 import {
   HARDWARE_DB,
@@ -8,12 +8,15 @@ import {
   energyKWh,
   emissionsKg
 } from "../data/hardware";
-import { lazy, Suspense } from "react";
+import { CustomSelect } from "./CustomSelect";
+import { Collapsible } from "./Collapsible";
+import { CustomCheckbox } from "./CustomCheckbox";
+import { CustomSlider } from "./CustomSlider";
 
 const Charts = lazy(() => import("./EnergyCharts"));
 
-const KM_PER_KG_CO2 = 4.3; // very rough car emission equivalence
-const TREES_PER_KG_CO2 = 1 / 21.0; // approx: one tree absorbs ~21 kg CO2/year (very rough)
+const KM_PER_KG_CO2 = 4.3;
+const TREES_PER_KG_CO2 = 1 / 21.0;
 
 function recommendations({
   hours,
@@ -63,9 +66,11 @@ function recommendations({
   return "You are in a good range. Maintain short active sessions and keep firmware, drivers, and power plans tuned for efficiency.";
 }
 
+const CATEGORIES: DeviceCategory[] = ["cpu", "gpu", "laptop", "desktop", "phone"];
+
 export function EnergyCalculator() {
   const [category, setCategory] = useState<DeviceCategory>("gpu");
-  const [deviceId, setDeviceId] = useState<string>("rtx-3060");
+  const [deviceId, setDeviceId] = useState<string>("rtx-5070");
   const [hours, setHours] = useState(4);
   const [manualPower, setManualPower] = useState<number | undefined>();
   const [mixKey, setMixKey] = useState<ElectricityMixKey>("global_avg");
@@ -85,7 +90,24 @@ export function EnergyCalculator() {
     [deviceId]
   );
 
-  // Keep reducedHours within [1..hours]
+  const deviceOptions = useMemo(
+    () =>
+      HARDWARE_DB.filter((d) => d.category === category).map((d) => ({
+        value: d.id,
+        label: d.name
+      })),
+    [category]
+  );
+
+  const mixOptions = useMemo(
+    () =>
+      Object.entries(ELECTRICITY_MIXES).map(([key, v]) => ({
+        value: key,
+        label: `${v.label} (${v.emissionFactorKgPerKwh} kg/kWh)`
+      })),
+    []
+  );
+
   useEffect(() => {
     setReducedHours((v) => Math.min(Math.max(1, v), hours));
   }, [hours]);
@@ -94,29 +116,16 @@ export function EnergyCalculator() {
   const emissionFactor = ELECTRICITY_MIXES[mixKey].emissionFactorKgPerKwh;
   const dailyEnergy = energyKWh(power, hours);
   const dailyEmissions = emissionsKg(power, hours, emissionFactor);
-
   const monthlyEnergy = dailyEnergy * 30;
   const monthlyEmissions = dailyEmissions * 30;
-
   const kmDriven = dailyEmissions * KM_PER_KG_CO2;
   const treesNeeded = dailyEmissions * 365 * TREES_PER_KG_CO2;
-
   const savedHours = Math.max(0, hours - reducedHours);
   const savedEnergy = energyKWh(power, savedHours);
   const savedEmissions = emissionsKg(power, savedHours, emissionFactor);
-
-  const emissionsPenalty = dailyEmissions * 40;
-  const runtimePenalty = (hours - 2) * 4;
-  const hardwarePenalty = category === "gpu" ? 5 : 0;
-  const scoreRaw = 100 - (emissionsPenalty + runtimePenalty + hardwarePenalty);
-
   const score = Math.max(
     0,
-    Math.min(
-      100,
-      100 -
-        (dailyEmissions * 40 + (category === "gpu" ? 5 : 0) + (hours - 2) * 4)
-    )
+    Math.min(100, 100 - (dailyEmissions * 40 + (category === "gpu" ? 5 : 0) + (hours - 2) * 4))
   );
 
   const smartSuggestion = recommendations({
@@ -131,65 +140,40 @@ export function EnergyCalculator() {
   });
 
   return (
-    <section
-      id="calculator"
-      className="scroll-mt-24 grid gap-8 lg:grid-cols-1"
-    >
+    <section id="calculator" className="scroll-mt-24 space-y-5">
       <motion.div
-        layout
-        initial={{ opacity: 0, scale: 0.995 }}
-        whileInView={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
         transition={{ duration: 0.35 }}
-        className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5 shadow-[0_0_0_1px_rgba(15,23,42,0.9)]"
+        className="section-card p-5 md:p-6"
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold tracking-wide text-slate-100">
-              Energy & Carbon Calculator
-            </h2>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="section-eyebrow">Calculator</p>
+            <h2 className="section-title">Energy & Carbon</h2>
+            <p className="section-desc">
               Estimate how much energy and CO₂ your daily compute consumes.
             </p>
           </div>
-          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
-            Live · Local only
-          </span>
+          <span className="badge shrink-0 self-start">Local · Private</span>
         </div>
 
-        <div className="mb-3 flex flex-wrap gap-2">
-          <Badge text="Local-first calc" />
-          <Badge text="Lazy-loaded charts" />
-          <Badge text="Dark UI (OLED-friendly)" />
-          <Badge text="Low-motion ready" />
-        </div>
-
-        <div className="mb-4 rounded-2xl border border-slate-800/70 bg-black/20 p-4 text-xs">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
-            Green Computing UI Proof
-          </p>
-          <div className="mt-2 grid gap-2 md:grid-cols-2">
-            <ProofItem title="Local-first" detail="Energy/CO₂ math runs in your browser." />
-            <ProofItem title="Fewer bytes" detail="Charts are lazy-loaded to reduce initial JS." />
-            <ProofItem title="Less motion" detail="Animations respect lightweight behavior; no heavy assets." />
-            <ProofItem title="Dark by default" detail="Optimized dark theme for display efficiency." />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 md:items-start">
-          <div className="min-w-0 space-y-3 text-xs">
-            <label className="block text-[11px] font-medium text-slate-300">
-              Device type
-            </label>
-            <div className="grid grid-cols-5 gap-1 rounded-full bg-slate-900/80 p-1 text-[10px] md:text-[11px]">
-              {(["cpu", "gpu", "laptop", "desktop", "phone"] as DeviceCategory[]).map(
-                (c) => (
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+          <div className="space-y-5">
+            <div>
+              <span className="mb-2 block text-sm font-medium text-slate-300">
+                Device type
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORIES.map((c) => (
                   <button
                     key={c}
                     type="button"
-                    className={`min-w-0 truncate rounded-full px-1 py-1.5 text-center capitalize transition-colors ${
+                    className={`rounded-lg px-3 py-2 text-sm font-medium capitalize transition-colors ${
                       c === category
-                        ? "bg-emerald-500/20 text-emerald-200"
-                        : "text-slate-300 hover:text-emerald-200"
+                        ? "bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40"
+                        : "bg-slate-900/80 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                     }`}
                     onClick={() => {
                       setCategory(c);
@@ -199,231 +183,154 @@ export function EnergyCalculator() {
                   >
                     {c}
                   </button>
-                )
-              )}
+                ))}
+              </div>
             </div>
 
-            <label className="block text-[11px] font-medium text-slate-300">
-              Device model
-            </label>
-            <select
-              className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 outline-none focus:border-emerald-500"
+            <CustomSelect
+              label="Device model"
               value={deviceId}
-              onChange={(e) => setDeviceId(e.target.value)}
-            >
-              {HARDWARE_DB.filter((d) => d.category === category).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setDeviceId}
+              options={deviceOptions}
+            />
 
-            <label className="mt-3 block text-[11px] font-medium text-slate-300">
-              Daily active usage (hours)
-            </label>
-            <input
-              type="range"
+            <CustomSlider
+              label="Daily active usage"
+              value={hours}
               min={1}
               max={16}
-              step={1}
-              value={hours}
-              onChange={(e) => setHours(Number(e.target.value))}
-              className="w-full accent-emerald-400"
+              onChange={setHours}
+              hint={`Reducing by 1 h saves ~${emissionsKg(power, 1, emissionFactor).toFixed(2)} kg CO₂/day`}
             />
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>{hours} h/day</span>
-              <span className="text-slate-500">
-                Tip: reducing by 1 h can save ~
-                {emissionsKg(power, 1, emissionFactor).toFixed(2)} kg CO₂/day
-              </span>
-            </div>
 
-            <label className="mt-3 block text-[11px] font-medium text-slate-300">
-              What-if: reduced usage (hours/day)
-            </label>
-            <input
-              type="range"
+            <CustomSlider
+              label="What-if: reduced usage"
+              value={reducedHours}
               min={1}
               max={hours}
-              step={1}
-              value={reducedHours}
-              onChange={(e) => setReducedHours(Number(e.target.value))}
-              className="w-full accent-cyan-400"
+              onChange={setReducedHours}
+              accent="cyan"
+              hint={`Save ~${savedEnergy.toFixed(2)} kWh & ${savedEmissions.toFixed(2)} kg/day`}
             />
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>{reducedHours} h/day</span>
-              <span className="text-slate-500">
-                Save ~{savedEnergy.toFixed(2)} kWh & {savedEmissions.toFixed(2)} kg/day
-              </span>
-            </div>
 
-            <label className="mt-3 block text-[11px] font-medium text-slate-300">
-              Power draw (W)
-              <span className="ml-1 text-[10px] font-normal text-slate-500">
-                auto-filled from database, editable
-              </span>
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={5}
-                max={600}
-                value={power}
-                onChange={(e) =>
-                  setManualPower(
-                    e.target.value ? Number(e.target.value) : undefined
-                  )
-                }
-                className="w-28 rounded-xl border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500"
-              />
-              <button
-                type="button"
-                className="text-[11px] text-emerald-300 hover:text-emerald-200"
-                onClick={() => setManualPower(undefined)}
-              >
-                Reset to avg ({device.avgPowerWatts}W)
-              </button>
-            </div>
-
-            <label className="mt-3 block text-[11px] font-medium text-slate-300">
-              Electricity mix (CO₂ factor)
-            </label>
-            <select
-              className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 outline-none focus:border-emerald-500"
-              value={mixKey}
-              onChange={(e) => setMixKey(e.target.value as ElectricityMixKey)}
-            >
-              {Object.entries(ELECTRICITY_MIXES).map(([key, v]) => (
-                <option key={key} value={key}>
-                  {v.label} ({v.emissionFactorKgPerKwh} kg/kWh)
-                </option>
-              ))}
-            </select>
-
-            <details className="rounded-lg border border-slate-800 bg-black/20 px-3 py-2">
-              <summary className="cursor-pointer select-none text-[11px] font-medium text-slate-200">
-                Assumptions & formulas
-              </summary>
-              <div className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-400">
-                <p>
-                  CO₂ = kWh × {emissionFactor} kg/kWh (selected electricity mix)
-                </p>
-                <p>Energy = (power watts × hours) / 1000</p>
-                <p>
-                  Power defaults to device “avg power usage” from the local hardware DB.
-                </p>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-300">
+                Power draw (W)
+                <span className="ml-1 font-normal text-slate-500">
+                  — defaults from database
+                </span>
+              </label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={power}
+                  onChange={(e) => {
+                    const n = Number(e.target.value.replace(/\D/g, ""));
+                    setManualPower(n > 0 ? n : undefined);
+                  }}
+                  className="input-field w-24"
+                />
+                <button
+                  type="button"
+                  className="text-xs text-brand-400 transition-colors hover:text-brand-300"
+                  onClick={() => setManualPower(undefined)}
+                >
+                  Reset ({device.avgPowerWatts}W)
+                </button>
               </div>
-            </details>
+            </div>
+
+            <CustomSelect
+              label="Electricity mix"
+              value={mixKey}
+              onChange={(v) => setMixKey(v as ElectricityMixKey)}
+              options={mixOptions}
+            />
+
+            <Collapsible title="Assumptions & formulas">
+              <div className="space-y-1.5">
+                <p>CO₂ = kWh × {emissionFactor} kg/kWh (selected mix)</p>
+                <p>Energy = (power watts × hours) / 1000</p>
+                <p>Power defaults to device avg from the hardware database.</p>
+              </div>
+            </Collapsible>
           </div>
 
-          <div className="min-w-0 space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/70 p-4 text-xs">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+          <div className="space-y-4 rounded-xl border border-slate-800/60 bg-slate-950/40 p-4 md:p-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
               Today&apos;s footprint
             </h3>
             <dl className="grid grid-cols-2 gap-3">
               <Stat label="Energy" value={`${dailyEnergy.toFixed(2)} kWh`} />
-              <Stat
-                label="CO₂ emitted"
-                value={`${dailyEmissions.toFixed(2)} kg`}
-              />
-              <Stat
-                label="Car travel"
-                value={`${kmDriven.toFixed(1)} km equivalent`}
-              />
-              <Stat
-                label="Trees to offset"
-                value={`${treesNeeded.toFixed(2)} trees / year`}
-              />
+              <Stat label="CO₂ emitted" value={`${dailyEmissions.toFixed(2)} kg`} />
+              <Stat label="Car travel" value={`${kmDriven.toFixed(1)} km`} />
+              <Stat label="Trees to offset" value={`${treesNeeded.toFixed(1)} / yr`} />
             </dl>
-            <div className="mt-2 rounded-lg bg-slate-900/70 p-3">
-              <p className="text-[11px] font-medium text-slate-300">
-                Green score today
-              </p>
-              <div className="mt-1 flex items-center gap-3">
-                <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500"
-                    style={{ width: `${score}%` }}
-                  />
-                </div>
-                <span className="text-sm font-semibold text-emerald-300">
-                  {score.toFixed(0)}
-                </span>
-              </div>
 
-              <div className="mt-2 grid gap-2 text-[11px]">
-                <ScoreLine label="Emissions penalty" value={`${emissionsPenalty.toFixed(2)}`} />
-                <ScoreLine label="Runtime penalty" value={`${runtimePenalty.toFixed(2)}`} />
-                <ScoreLine
-                  label="Hardware penalty"
-                  value={`${hardwarePenalty.toFixed(2)}`}
+            <div className="rounded-xl bg-slate-900/60 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-slate-300">Green score</p>
+                <span className="text-xl font-semibold text-brand-400">{score.toFixed(0)}</span>
+              </div>
+              <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-brand-500"
+                  style={{ width: `${score}%` }}
                 />
-                <ScoreLine label="Raw score" value={`${scoreRaw.toFixed(1)}`} highlight />
               </div>
-
-              <p className="mt-1 text-[11px] text-slate-400">
-                Higher is better. Aim for 80+ by reducing runtime and choosing
-                efficient hardware.
+              <p className="mt-2 text-sm text-slate-500">
+                Aim for 80+ by reducing runtime and choosing efficient hardware.
               </p>
             </div>
-            <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-              <p className="text-[11px] font-semibold text-emerald-200">
-                Smart suggestion
+
+            <div className="rounded-xl border border-brand-500/25 bg-brand-500/5 p-4">
+              <p className="text-sm font-semibold text-brand-400">Smart suggestion</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+                {smartSuggestion}
               </p>
-              <p className="mt-1 text-[11px] text-emerald-100">{smartSuggestion}</p>
             </div>
 
-            <div className="mt-2 rounded-lg border border-slate-800 bg-black/20 p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300">
+            <div>
+              <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500">
                 Sustainable IT checklist
               </p>
-              <div className="mt-2 space-y-2">
-                <CheckBox
+              <div className="space-y-2">
+                <CustomCheckbox
                   label="Use sleep/hibernate & auto-timeouts"
                   checked={checks.sleep}
                   onChange={() => setChecks((c) => ({ ...c, sleep: !c.sleep }))}
                 />
-                <CheckBox
+                <CustomCheckbox
                   label="Enable efficient power plan"
                   checked={checks.powerPlan}
-                  onChange={() =>
-                    setChecks((c) => ({ ...c, powerPlan: !c.powerPlan }))
-                  }
+                  onChange={() => setChecks((c) => ({ ...c, powerPlan: !c.powerPlan }))}
                 />
-                <CheckBox
-                  label="Reduce background apps & idle"
+                <CustomCheckbox
+                  label="Reduce background apps & idle time"
                   checked={checks.background}
-                  onChange={() =>
-                    setChecks((c) => ({ ...c, background: !c.background }))
-                  }
+                  onChange={() => setChecks((c) => ({ ...c, background: !c.background }))}
                 />
-                <CheckBox
+                <CustomCheckbox
                   label="Right-size workloads / avoid over-provisioning"
                   checked={checks.rightSize}
-                  onChange={() =>
-                    setChecks((c) => ({ ...c, rightSize: !c.rightSize }))
-                  }
+                  onChange={() => setChecks((c) => ({ ...c, rightSize: !c.rightSize }))}
                 />
-                <CheckBox
+                <CustomCheckbox
                   label="Prefer SSDs over HDDs"
                   checked={checks.ssd}
                   onChange={() => setChecks((c) => ({ ...c, ssd: !c.ssd }))}
                 />
-                <CheckBox
+                <CustomCheckbox
                   label="Recycle or responsibly dispose e‑waste"
                   checked={checks.eWaste}
-                  onChange={() =>
-                    setChecks((c) => ({ ...c, eWaste: !c.eWaste }))
-                  }
+                  onChange={() => setChecks((c) => ({ ...c, eWaste: !c.eWaste }))}
                 />
-                <CheckBox
+                <CustomCheckbox
                   label="Schedule heavy jobs in efficient windows"
                   checked={checks.workloadSchedule}
                   onChange={() =>
-                    setChecks((c) => ({
-                      ...c,
-                      workloadSchedule: !c.workloadSchedule
-                    }))
+                    setChecks((c) => ({ ...c, workloadSchedule: !c.workloadSchedule }))
                   }
                 />
               </div>
@@ -433,26 +340,21 @@ export function EnergyCalculator() {
       </motion.div>
 
       <motion.div
-        layout
-        initial={{ opacity: 0, scale: 0.995 }}
-        whileInView={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
         transition={{ duration: 0.35, delay: 0.05 }}
-        className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 shadow-[0_0_0_1px_rgba(15,23,42,0.9)]"
+        className="section-card p-5 md:p-6"
       >
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-100">
-              Daily vs monthly impact
-            </h3>
-            <p className="mt-1 text-[11px] text-slate-400">
-              Visualize how small daily choices compound over time.
-            </p>
-          </div>
-        </div>
+        <p className="section-eyebrow">Charts</p>
+        <h3 className="section-title">Daily vs monthly impact</h3>
+        <p className="section-desc mb-4">
+          Visualize how small daily choices compound over time.
+        </p>
         <Suspense
           fallback={
-            <div className="flex min-h-[280px] items-center justify-center py-12 text-xs text-slate-500">
-              Loading lightweight charts…
+            <div className="flex min-h-[240px] items-center justify-center text-sm text-slate-500">
+              Loading charts…
             </div>
           }
         >
@@ -468,90 +370,11 @@ export function EnergyCalculator() {
   );
 }
 
-interface StatProps {
-  label: string;
-  value: string;
-}
-
-function Stat({ label, value }: StatProps) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-800/80 bg-slate-950/80 px-3 py-2.5">
-      <dt className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
-        {label}
-      </dt>
-      <dd className="mt-1 text-[14px] font-semibold leading-tight text-slate-100 md:text-[16px]">
-        {value}
-      </dd>
+    <div className="stat-tile !p-3">
+      <dt className="stat-label !text-sm">{label}</dt>
+      <dd className="stat-value !mt-1 !text-lg">{value}</dd>
     </div>
   );
 }
-
-function CheckBox({
-  label,
-  checked,
-  onChange
-}: {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-800/60 bg-slate-950/30 px-3 py-2">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-        className="mt-0.5 h-4 w-4 accent-emerald-400"
-      />
-      <span className="text-[11px] leading-relaxed text-slate-200">{label}</span>
-    </label>
-  );
-}
-
-function Badge({ text }: { text: string }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-800/80 bg-black/20 px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-slate-200">
-      {text}
-    </span>
-  );
-}
-
-function ScoreLine({
-  label,
-  value,
-  highlight
-}: {
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-800/40 bg-black/10 px-3 py-2">
-      <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
-        {label}
-      </span>
-      <span
-        className={`text-[12px] font-semibold ${
-          highlight ? "text-emerald-300" : "text-slate-100"
-        }`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function ProofItem({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="flex gap-3 rounded-xl border border-slate-800/40 bg-slate-950/30 px-3 py-2">
-      <span className="mt-0.5 h-2 w-2 flex-none rounded-full bg-emerald-400" />
-      <div>
-        <p className="text-[11px] font-semibold text-slate-100">{title}</p>
-        <p className="mt-0.5 text-[10px] leading-relaxed text-slate-400">
-          {detail}
-        </p>
-      </div>
-    </div>
-  );
-}
-

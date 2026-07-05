@@ -36,10 +36,8 @@ export function VoiceNarrator({ text }: VoiceNarratorProps) {
     <button
       type="button"
       onClick={() => setEnabled((v) => !v)}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm transition-colors ${
-        enabled
-          ? "border-emerald-400/80 bg-emerald-500/15 text-emerald-200"
-          : "border-slate-700 bg-slate-900/80 text-slate-300 hover:border-emerald-500/70 hover:text-emerald-200"
+      className={`btn-secondary !rounded-xl !px-3 !py-2 text-sm ${
+        enabled ? "!border-brand-500/50 !text-brand-400" : ""
       }`}
       aria-pressed={enabled}
     >

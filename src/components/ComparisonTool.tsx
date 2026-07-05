@@ -14,7 +14,7 @@ export function ComparisonTool({ devices }: { devices: HardwareDevice[] }) {
     return (
       <section
         id="compare"
-        className="scroll-mt-24 mt-10 rounded-2xl border border-dashed border-slate-800/80 bg-slate-950/40 p-4 text-xs text-slate-400"
+        className="scroll-mt-24 section-card p-5 text-base text-slate-400"
       >
         Select devices from the hardware database to compare their energy,
         emissions, and efficiency.
@@ -23,18 +23,13 @@ export function ComparisonTool({ devices }: { devices: HardwareDevice[] }) {
   }
 
   return (
-    <section
-      id="compare"
-      className="scroll-mt-24 mt-10 rounded-2xl border border-slate-800 bg-slate-950/70 p-4"
-    >
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <section id="compare" className="scroll-mt-24 section-card p-5 md:p-6">
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">
-            Comparison tool
-          </h2>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Compare energy use, emissions, and green efficiency across your
-            shortlisted hardware.
+          <p className="section-eyebrow">Compare</p>
+          <h2 className="section-title">Device comparison</h2>
+          <p className="section-desc">
+            Compare energy use, emissions, and efficiency across shortlisted hardware.
           </p>
         </div>
         {best && (
@@ -42,13 +37,13 @@ export function ComparisonTool({ devices }: { devices: HardwareDevice[] }) {
             initial={{ scale: 0.9, opacity: 0 }}
             whileInView={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-100 shadow-[0_0_30px_rgba(16,185,129,0.35)]"
+            className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-base text-emerald-100 shadow-[0_0_30px_rgba(16,185,129,0.35)]"
           >
             <p className="font-semibold uppercase tracking-[0.18em]">
               Most efficient
             </p>
             <p className="mt-0.5 text-xs">{best.name}</p>
-            <p className="text-[10px] text-emerald-200">
+            <p className="text-base text-emerald-200">
               Efficiency score {best.efficiencyScore} ·{" "}
               {best.co2PerHourKg.toFixed(3)} kg CO₂/h
             </p>
@@ -63,16 +58,16 @@ export function ComparisonTool({ devices }: { devices: HardwareDevice[] }) {
             initial={{ y: 6, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className={`rounded-xl border px-3 py-3 text-xs ${
+            className={`rounded-xl border px-3 py-3 text-sm ${
               d.id === best?.id
                 ? "border-emerald-500/70 bg-emerald-500/10"
                 : "border-slate-800 bg-slate-950/80"
             }`}
           >
-            <p className="text-[11px] font-semibold text-slate-100">
+            <p className="text-sm font-semibold text-slate-100">
               {d.name}
             </p>
-            <p className="mt-0.5 text-[10px] text-slate-400">
+            <p className="mt-0.5 text-base text-slate-400">
               {d.category.toUpperCase()} · TDP {d.tdpWatts}W
             </p>
             <dl className="mt-2 space-y-1.5">
@@ -105,9 +100,9 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-[11px] text-slate-400">{label}</span>
+      <span className="text-base text-slate-400">{label}</span>
       <span
-        className={`text-[11px] font-semibold ${
+        className={`text-sm font-semibold ${
           highlight ? "text-emerald-300" : "text-slate-100"
         }`}
       >
